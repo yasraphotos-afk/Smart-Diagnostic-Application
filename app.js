@@ -7,7 +7,83 @@ try{data=checked(JSON.parse(localStorage.getItem(key))||data)}catch(e){console.w
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){$('modelStatus').textContent='Stockage indisponible : exporter le JSON.'}}
 function refresh(){ $('counts').innerHTML='<table><tr><th>État réel</th><th>Apprentissage</th><th>Test</th></tr>'+names.map((n,i)=>`<tr><td>${n}</td><td>${data.train.filter(s=>s.label===i).length}</td><td>${data.test.filter(s=>s.label===i).length}</td></tr>`).join('')+'</table>';}
 function invalidate(){model=null;$('modelStatus').textContent='Données ou paramètres modifiés : réentraîner.';$('evaluation').textContent='';$('diagStatus').textContent='Réentraîner avant une nouvelle analyse.';$('predLabel').textContent='N/D';$('votes').textContent='';$('distance').textContent='';}
-function plot(canvas,values,lo,hi,axis){const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,L=26,R=w-13,T=10,B=h-24;c.fillStyle='#10233a';c.fillRect(0,0,w,h);c.strokeStyle='#39546a';c.fillStyle='#a9c5d5';c.font='12px system-ui';for(let i=0;i<=4;i++){let x=L+(R-L)*i/4;c.beginPath();c.moveTo(x,T);c.lineTo(x,B);c.stroke();c.fillText(axis(i/4),Math.min(x-6,w-43),h-6)}for(let i=0;i<=4;i++){let y=T+(B-T)*i/4;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke()}c.strokeStyle='#65dfd1';c.lineWidth=2;c.beginPath();values.forEach((v,i)=>{let x=L+(R-L)*i/Math.max(1,values.length-1),y=B-(B-T)*Math.max(0,Math.min(1,(v-lo)/(hi-lo)));i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();}
+function plot(canvas, values, lo, hi, axis) {
+
+  const c = canvas.getContext('2d');
+
+  const w = canvas.width;
+  const h = canvas.height;
+
+  const L = 26;
+  const R = w - 13;
+  const T = 10;
+  const B = h - 24;
+
+  // Background: unchanged
+  c.fillStyle = '#10233a';
+  c.fillRect(0, 0, w, h);
+
+  // Grid lines: soft pink
+  c.strokeStyle = '#a65a80';
+
+  // Axis labels: light pink
+  c.fillStyle = '#f4b6d2';
+
+  c.font = '12px system-ui';
+
+  // Vertical grid lines
+  for (let i = 0; i <= 4; i++) {
+
+    let x = L + (R - L) * i / 4;
+
+    c.beginPath();
+    c.moveTo(x, T);
+    c.lineTo(x, B);
+    c.stroke();
+
+    c.fillText(
+      axis(i / 4),
+      Math.min(x - 6, w - 43),
+      h - 6
+    );
+  }
+
+  // Horizontal grid lines
+  for (let i = 0; i <= 4; i++) {
+
+    let y = T + (B - T) * i / 4;
+
+    c.beginPath();
+    c.moveTo(L, y);
+    c.lineTo(R, y);
+    c.stroke();
+  }
+
+  // Acoustic signal: bright pink
+  c.strokeStyle = '#ff69b4';
+
+  c.lineWidth = 2;
+
+  c.beginPath();
+
+  values.forEach((v, i) => {
+
+    let x = L + (R - L) * i /
+      Math.max(1, values.length - 1);
+
+    let y = B - (B - T) *
+      Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+
+    if (i) {
+      c.lineTo(x, y);
+    } else {
+      c.moveTo(x, y);
+    }
+
+  });
+
+  c.stroke();
+}
 const bands=[0,200,400,700,1100,1800,3000,5000,8000];
 function frame(){const t=new Float32Array(analyser.fftSize), f=new Float32Array(analyser.frequencyBinCount);analyser.getFloatTimeDomainData(t);analyser.getFloatFrequencyData(f);const hz=ctx.sampleRate/analyser.fftSize;const energy=Array(8).fill(0);let peak=0,best=-Infinity;for(let i=1;i<f.length&&i*hz<8000;i++){const x=i*hz;const d=Number.isFinite(f[i])?f[i]:-160;if(x>=80&&d>best){best=d;peak=x}const b=bands.findIndex((limit,j)=>j>0&&x<limit)-1;if(b>=0)energy[b]+=10**(d/10)}const sum=energy.reduce((a,b)=>a+b,0);const ms=t.reduce((a,b)=>a+b*b,0)/t.length;return {t,f,hz,peak:best>-100?peak:0,ms,energy:energy.map(x=>sum?x/sum:0)};}
 function metrics(q){$('freq').textContent=Math.round(q.peak)+' Hz';$('rms').textContent=q.db.toFixed(1)+' dBFS';}
