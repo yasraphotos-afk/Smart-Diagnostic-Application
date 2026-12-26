@@ -1,10 +1,17 @@
 :root {
-  color-scheme: light;
   --ink: #702c4d;
   --teal: #6b0217;
   --muted: #92566d;
   --line: #400204;
   --bg: #fce6e8;
+}
+
+:root[data-theme="blue"] {
+  --ink: #17324d;
+  --teal: #087f81;
+  --muted: #587487;
+  --line: #39546a;
+  --bg: #e8f3fa;
 }
 
 * {
