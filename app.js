@@ -85,6 +85,26 @@ function plot(canvas, values, lo, hi, axis) {
   c.stroke();
 }
 const bands=[0,200,400,700,1100,1800,3000,5000,8000];
+const themeToggle = document.getElementById('themeToggle');
+
+const savedTheme = localStorage.getItem('theme') || 'pink';
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+
+  themeToggle.textContent =
+    theme === 'pink' ? '💙 Blue Theme' : '💗 Pink Theme';
+
+  localStorage.setItem('theme', theme);
+}
+
+themeToggle.addEventListener('click', () => {
+  const currentTheme = document.documentElement.dataset.theme;
+
+  applyTheme(currentTheme === 'pink' ? 'blue' : 'pink');
+});
+
+applyTheme(savedTheme);
 function frame(){const t=new Float32Array(analyser.fftSize), f=new Float32Array(analyser.frequencyBinCount);analyser.getFloatTimeDomainData(t);analyser.getFloatFrequencyData(f);const hz=ctx.sampleRate/analyser.fftSize;const energy=Array(8).fill(0);let peak=0,best=-Infinity;for(let i=1;i<f.length&&i*hz<8000;i++){const x=i*hz;const d=Number.isFinite(f[i])?f[i]:-160;if(x>=80&&d>best){best=d;peak=x}const b=bands.findIndex((limit,j)=>j>0&&x<limit)-1;if(b>=0)energy[b]+=10**(d/10)}const sum=energy.reduce((a,b)=>a+b,0);const ms=t.reduce((a,b)=>a+b*b,0)/t.length;return {t,f,hz,peak:best>-100?peak:0,ms,energy:energy.map(x=>sum?x/sum:0)};}
 function metrics(q){$('freq').textContent=Math.round(q.peak)+' Hz';$('rms').textContent=q.db.toFixed(1)+' dBFS';}
 function paint(){if(!analyser)return;const q=frame();const n=Math.min(q.t.length,1024),m=Math.min(q.f.length,Math.floor(8000/q.hz)+1);plot($('wave'),q.t.slice(0,n),-1,1,p=>(p*(n-1)/ctx.sampleRate*1000).toFixed(0));plot($('spectrum'),Array.from(q.f.slice(0,m),x=>Number.isFinite(x)?x:-120),-100,0,p=>Math.round(p*(m-1)*q.hz));metrics({peak:q.peak,db:10*Math.log10(Math.max(q.ms,1e-12))});raf=requestAnimationFrame(paint);}
